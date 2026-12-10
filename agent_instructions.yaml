@@ -1,0 +1,113 @@
+# Instructions for Claude Code: build a Python webpage (Workout Pro)
+# Agents are defined below. Agent 1 is complete; Agent 2 and Agent 3 are placeholders.
+
+project:
+  name: Movement_Library
+  language: Python
+  goal: >
+    Build a webpage in Python (e.g., Flask or FastAPI with HTML templates) made of
+    containers (Step 1 Left, Step 1 Middle, Step 1 Right, ...). Each container is
+    backed by its own LLM agent.
+
+global_rules:
+  admin_users: [Kirk, Aaron]   # only these users can see/edit agent instructions
+  llm_per_container: >
+    Every container can use a different LLM. Each agent therefore has its own
+    LLM placeholder settings (provider, model, API key, etc.).
+  secrets: >
+    Never hardcode API keys. Read them from environment variables; leave
+    placeholders only.
+
+agents:
+
+  agent_1:
+    name: "Agent 1"
+    container: "Step 1 Middle"
+    purpose: >
+      Lets the user choose or upload a template, add text instructions, and send
+      everything to an LLM that returns a single neutral image, shown in the
+      Step 1 Right viewer.
+
+    ui:
+      template_selection:
+        description: >
+          User first selects a Workout Pro template or uploads a custom template.
+        workout_pro_templates:
+          - id: workout_pro_male
+            label: "Workout Pro - Male"
+            image_path: "static/templates/workout_pro_male.png"   # PLACEHOLDER, to be uploaded later
+          - id: workout_pro_female
+            label: "Workout Pro - Female"
+            image_path: "static/templates/workout_pro_female.png" # PLACEHOLDER, to be uploaded later
+        template_style: >
+          Sketch-type images, black and white, no background, no facial features.
+          Their purpose is to show the LLM the aesthetic format we want.
+        upload_button:
+          label: "Upload from device"
+          accepts: ["image/png", "image/jpeg", "image/webp"]
+      template_viewer: >
+        A view screen inside the container that displays the currently selected
+        or uploaded template.
+      text_input:
+        label: "Instructions"
+        description: >
+          Free text used to request specific changes to the form, aesthetic, or
+          equipment in the image.
+      process_button:
+        label: "Process"
+        visible_when: "a template has been selected or uploaded"
+        on_click:
+          - Collect the context (see llm_request.context).
+          - Send it to the LLM configured for this agent.
+          - Place the returned image in the Step 1 Right viewer.
+      iteration_behavior: >
+        At any time the user may change Step 1 Middle (template, text) and click
+        Process again. The new image overlays (replaces) the previous image in
+        the Step 1 Right viewer, so the user can iterate until satisfied.
+      llm_provider_dropdown: >
+        If feasible, include a dropdown in the container listing the available
+        LLM providers so the user can pick one.
+
+    admin_panel:
+      location: "Upper right corner of the Step 1 Middle container"
+      control: "Dropdown icon"
+      visible_to: [Kirk, Aaron]       # hidden from all other users
+      editable_by: [Kirk, Aaron]
+      opens: "A text input prompt for this agent's (Step 1 Middle) system instructions"
+      behavior: >
+        Instructions typed here are saved and used as the agent's instructions
+        in the LLM request. Enforce visibility and edit permissions on the
+        server side, not only in the UI.
+
+    llm_config:   # PLACEHOLDERS - unique to Agent 1
+      provider: "AGENT1_LLM_PROVIDER_PLACEHOLDER"
+      model: "AGENT1_LLM_MODEL_PLACEHOLDER"
+      api_key_env: "AGENT1_LLM_API_KEY"
+      endpoint: "AGENT1_LLM_ENDPOINT_PLACEHOLDER"
+      extra_params: {}
+
+    llm_request:
+      status: >
+        Future: the webpage will send this request to the LLM. For now,
+        implement a stub function with the placeholders above.
+      context:
+        - source: "Step 1 Left"
+          item: "image"
+        - source: "Step 1 Middle"
+          item: "template image (selected or uploaded)"
+        - source: "Step 1 Middle"
+          item: "text instructions"
+        - source: "Step 1 Middle admin panel"
+          item: "agent instructions (Kirk/Aaron-authored)"
+      response:
+        type: image
+        rule: "The LLM returns exactly one thing: an image (the neutral image)."
+        destination: "Step 1 Right viewer"
+
+  agent_2:
+    name: "Agent 2"
+    status: "TODO - instructions to be provided"
+
+  agent_3:
+    name: "Agent 3"
+    status: "TODO - instructions to be provided"
