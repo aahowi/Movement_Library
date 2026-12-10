@@ -188,4 +188,68 @@ agents:
 
   agent_3:
     name: "Agent 3"
-    status: "TODO - instructions to be provided"
+    container: "Step 3 Middle"
+    purpose: >
+      Lets the user set GIF options and extra comments, then sends them to an
+      AI that creates a GIF from the Step 3 Left image and loads it into the
+      Step 3 Right viewport.
+
+    ui:
+      text_input:
+        label: "Extra comments"
+        description: "Free text describing any changes the user wants."
+      gif_options:
+        duration:
+          label: "GIF duration"
+          unit: seconds
+          control: "number input or slider"
+        frame_count:
+          label: "Number of frames"
+          control: "number input or slider"
+      process_button:
+        label: "Process"
+        on_click:
+          - Collect the context (see llm_request.context).
+          - Send it to the LLM configured for this agent.
+          - Load the returned GIF into the Step 3 Right viewport.
+      iteration_behavior: >
+        At any time the user may change the text or GIF options and click
+        Process again. The new GIF rewrites (replaces) the GIF in Step 3 Right.
+      llm_provider_dropdown: >
+        If feasible, include a dropdown in the container listing the available
+        LLM providers so the user can pick one.
+
+    admin_panel:
+      location: "Upper right corner of the Step 3 Middle container"
+      control: "Dropdown icon"
+      visible_to: [Kirk, Aaron]
+      editable_by: [Kirk, Aaron]
+      opens: "A text input prompt for this agent's (Step 3 Middle) system instructions"
+      behavior: >
+        Same as Agents 1 and 2: instructions are saved and used in the LLM
+        request; enforce visibility and edit permissions on the server side.
+
+    llm_config:   # PLACEHOLDERS - unique to Agent 3
+      provider: "AGENT3_LLM_PROVIDER_PLACEHOLDER"
+      model: "AGENT3_LLM_MODEL_PLACEHOLDER"
+      api_key_env: "AGENT3_LLM_API_KEY"
+      endpoint: "AGENT3_LLM_ENDPOINT_PLACEHOLDER"
+      extra_params: {}
+
+    llm_request:
+      status: >
+        Future: the webpage will send this request to the LLM. For now,
+        implement a stub function with the placeholders above.
+      context:
+        - source: "Step 3 Left"
+          item: "image"
+        - source: "Step 3 Middle"
+          item: "text comments"
+        - source: "Step 3 Middle"
+          item: "GIF duration and number of frames"
+        - source: "Step 3 Middle admin panel"
+          item: "agent instructions (Kirk/Aaron-authored)"
+      response:
+        type: gif
+        rule: "The LLM returns exactly one thing: the animated image (GIF)."
+        destination: "Step 3 Right viewport"
