@@ -123,17 +123,38 @@ agents:
         item: "text_input_user: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
         required: false
       - source: "Step 1 Middle admin panel"
-        item: "text_input_agent: Agent 1's fixed instructions (Kirk/Aaron-authored)"
+        item: "saved text_input_agent if edited by Kirk or Aaron; otherwise use the initial instructions below"
         required: true
-      - source: "Step 1 Middle"
+      - source: "Step 1 Middle admin panel"
         item: "selected LLM provider (if the dropdown is implemented)"
-    text_input_agent: >
-      # FIXED INSTRUCTIONS FOR AGENT 1 - PLACEHOLDER, to be written by Kirk/Aaron.
-      This is a fixed set of instructions defining how the LLM must behave for
-      this Step. It is the same on every request and is not changed by the user.
-      It is entered and edited only through the Step 1 Middle admin panel
-      (visible to Kirk and Aaron only) and is always sent with the request.
-      It is distinct from text_input_user, which varies per request.
+    admin_panel:
+      source: "Step 1 Middle admin panel"
+      access: "Only Kirk and Aaron may view or modify Agent 1 instructions and provider selection; enforce access server-side."
+      llm_provider_dropdown: >
+        If available, the provider selection belongs inside the admin panel and
+        is used to configure Agent 1, not included as image-generation context.
+      instructions: >
+        Use text_input_agent below as the initial fixed instructions. If Kirk
+        or Aaron saves changes through the admin panel, use the saved version
+        on subsequent requests. User comments do not edit these instructions.
+    text_input_agent: |
+      Create one neutral exercise image using the source image, template image,
+      and any user comments provided.
+
+      Study the image from Step 1 Left, which should show a realistic human.
+      Identify the exercise position, equipment or machine, and camera angle.
+      Preserve these in the result unless the user's comments request a change.
+      Remove the source background and irrelevant details.
+
+      Study the template image from Step 1 Middle. It may show a sketch of one
+      individual in multiple configurations. Use the individual's appearance
+      and the template's visual and background aesthetic as the style reference
+      for the result, not as a replacement for the source exercise position.
+
+      Consider text_input_user from Step 1 Middle as specific requested changes.
+      For example, bring a barbell down to the individual's chest or move the
+      individual's forearm into a vertical position rather than leaning back.
+      Return only the resulting image.
     input_handling: >
       Obtain the actual source and template image data, not just their labels.
       Keep the two images distinct in the request. If either required image is
@@ -157,14 +178,14 @@ agents:
           aesthetic. Workout Pro templates are black-and-white sketches without
           background or facial features; a custom template may differ.
         text_input_user: "Extra comments/changes from Step 1 Middle, if provided. Considered by the LLM, but never overrides text_input_agent."
-        text_input_agent: "The fixed instructions defined below under text_input_agent."
+        text_input_agent: "The current fixed instructions: the saved admin version if present, otherwise the text_input_agent defined above."
       task: >
         Use the source image, template as an aesthetic reference, and user
         instructions to produce one neutral image.
       provider_selection: >
-        Use the provider selected for this request if available; otherwise use
-        Agent 1's configured provider. Keep model, endpoint, and API key
-        configuration specific to Agent 1.
+        Use the provider selected in the Step 1 Middle admin panel if available;
+        otherwise use Agent 1's configured provider. Keep model, endpoint, and
+        API key configuration specific to Agent 1.
     returns_to_webpage:
       type: image
       rule: "The LLM returns exactly one thing: an image (the neutral image)."
