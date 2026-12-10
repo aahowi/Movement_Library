@@ -137,27 +137,68 @@ agents:
     step: "Step 2 - Neutrual Avatar to Asthetic Exercise"
     purpose: >
       Collect the relevant inputs, build the context, and request one image from
-      the LLM that applies the template (avatar skin, background, aesthetic) to
-      the Step 2 Left image.
+      the LLM that adds an avatar skin and background, based on the selected
+      template, to the neutral image.
+    invocation: >
+      When the webpage invokes Agent 2 after Process, collect the current inputs
+      for that request from the specified containers. Use the webpage's
+      server-side interface or request data; do not implement or manipulate UI.
     receives_from_webpage:
       - source: "Step 2 Left"
-        item: "source image (uploaded)"
+        item: "current neutral image (usually the output of Step 1 Right, but it may be a different, similar image that was loaded)"
         required: true
       - source: "Step 2 Middle"
-        item: "template image (selected or uploaded)"
+        item: "current template image (one of 2 default Workout Pro templates, or an uploaded custom template)"
         required: true
       - source: "Step 2 Middle"
-        item: "text_input_user_2" instructions
+        item: "text_input_user_2: the user's extra comments or requested changes for the LLM to consider"
+        required: false
+      - source: "Step 2 Middle admin panel"
+        item: "saved text_input_agent_2 if edited by Kirk or Aaron; otherwise use the initial instructions below"
         required: true
       - source: "Step 2 Middle admin panel"
-        item: "text_input_agent_2" instructions (from below)"
+        item: "selected LLM provider"
         required: true
       - source: "Step 2 Middle admin panel"
-        item: "selected LLM provider (if the dropdown is implemented)"
+        item: "selected LLM model"
         required: true
-      - source: "Step 2 Middle admin panel"
-        item: "selected LLM model (if the dropdown is implemented)"
-        required: true
+    admin_panel:
+      source: "Step 2 Middle admin panel"
+      access: "Only Kirk and Aaron may view or modify Agent 2 instructions and provider/model selection; enforce access server-side."
+      llm_provider_dropdown: >
+        If available, the provider selection belongs inside the admin panel and
+        is used to configure Agent 2, not included as image-generation context.
+      llm_model_dropdown: >
+        If available, the model selection belongs inside the admin panel and
+        is used to configure Agent 2, not included as image-generation context.
+      instructions: >
+        Use text_input_agent_2 below as the initial fixed instructions. If Kirk
+        or Aaron saves changes through the admin panel, use the saved version
+        on subsequent requests. User comments do not edit these instructions.
+    text_input_agent_2: |
+      Create one image that adds an avatar skin and a background to the
+      neutral image, based on the template image and any user comments provided.
+
+      Study the image from Step 2 Left. It is a neutral image of an individual
+      performing an exercise. Identify the exercise position, equipment or
+      machine, and camera angle. Preserve these exactly in the result unless
+      the user's comments request a change. Do not change the movement itself.
+
+      Study the template image from Step 2 Middle. It shows the desired avatar
+      skin, background, and overall aesthetic. Apply the template's avatar skin
+      to the individual and place the individual in the template's background
+      style. Use the template as a style reference only, not as a replacement
+      for the exercise position from Step 2 Left.
+
+      Consider text_input_user_2 from Step 2 Middle as specific requested
+      changes to the avatar skin, background, or aesthetic.
+      Return only the resulting image.
+    input_handling: >
+      Obtain the actual neutral image and template image data, not just their
+      labels. Keep the two images distinct in the request. If either required
+      image is missing, return an explicit error rather than sending an
+      incomplete request. On each invocation collect the latest inputs rather
+      than reusing a previous result.
     llm_config:   # PLACEHOLDERS - unique to Agent 2
       provider: "AGENT2_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT2_LLM_MODEL_PLACEHOLDER"
@@ -168,11 +209,25 @@ agents:
       status: >
         Future: the agent will send this request to the LLM. For now,
         implement a stub function with the placeholders above.
-      context: "Step 2 Left image + Step 2 Middle template + Step 2 Middle text + agent instructions"
+      context:
+        source_image: "Current neutral image from Step 2 Left, to receive the avatar skin and background."
+        style_reference: "Current template image from Step 2 Middle, showing the desired avatar skin, background, and aesthetic."
+        text_input_user: "Extra comments/changes from Step 2 Middle, if provided. Considered by the LLM, but never overrides text_input_agent_2."
+        text_input_agent: "The current fixed instructions: the saved admin version if present, otherwise the text_input_agent_2 defined above."
+      task: >
+        Use the neutral image, the template as a style reference, and user
+        comments to produce one image with an avatar skin and background.
+      provider_selection: >
+        Use the provider and model selected in the Step 2 Middle admin panel if
+        available; otherwise use Agent 2's configured provider. Keep model,
+        endpoint, and API key configuration specific to Agent 2.
     returns_to_webpage:
       type: image
       rule: "The LLM returns exactly one thing: an image."
       destination: "Step 2 Right viewer"
+      handling: >
+        Return the image to the webpage for display in Step 2 Right; the agent
+        does not update the viewer itself. Report generation failures explicitly.
 
   agent_3:
     name: "Agent 3"
