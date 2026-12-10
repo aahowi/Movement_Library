@@ -1,25 +1,19 @@
-# Instructions for Claude Code: build a Python webpage (Movement Library)
-# Two layers: (1) webpage containers = everything the user sees and does,
-# (2) agents = collect the relevant information, build the LLM context, call the LLM.
+# Instructions for Claude Code: Movement Library agents.
+# Container descriptions for Steps 2 and 3 are retained pending their revision.
 
 project:
   name: Movement_Library
   language: Python
   goal: >
-    Build a webpage in Python (e.g., Flask or FastAPI with HTML templates) made of
-    containers (Step 1 Left, Step 1 Middle, Step 1 Right, ...). Each Step has a
-    webpage container layer and a separate LLM agent that serves it.
+    Define Python agents that gather context from the webpage's containers,
+    send it to their configured LLMs, and return the results to the webpage.
 
 global_rules:
   admin_users: [Kirk, Aaron]   # only these users can see/edit agent instructions
   responsibility_split:
-    webpage_containers: >
-      Own all user interaction: uploading images, selecting templates and
-      options, entering text, viewers, buttons (Process), dropdowns (LLM
-      provider), the admin panel, and displaying results.
     agents: >
       Do NOT handle any UI. An agent only (1) receives the relevant information
-      from its container when Process is clicked, (2) assembles it into the
+      from the webpage when Process is clicked, (2) assembles it into the
       context for the LLM, (3) sends the request to its configured LLM, and
       (4) returns the LLM's single output to the container.
   llm_per_container: >
@@ -30,56 +24,9 @@ global_rules:
     placeholders only.
 
 # ---------------------------------------------------------------------------
-# LAYER 1: WEBPAGE CONTAINERS (UI and user actions)
+# Existing container descriptions for Steps 2 and 3 (not yet revised)
 # ---------------------------------------------------------------------------
 containers:
-
-  step_1_middle:
-    name: "Step 1 Middle"
-    serves_agent: agent_1
-    template_selection:
-      description: >
-        User first selects a Workout Pro template or uploads a custom template.
-      workout_pro_templates:
-        - id: workout_pro_male
-          label: "Workout Pro - Male"
-          image_path: "static/templates/workout_pro_male.png"   # PLACEHOLDER, to be uploaded later
-        - id: workout_pro_female
-          label: "Workout Pro - Female"
-          image_path: "static/templates/workout_pro_female.png" # PLACEHOLDER, to be uploaded later
-      template_style: >
-        Sketch-type images, black and white, no background, no facial features.
-        Their purpose is to show the LLM the aesthetic format we want.
-      upload_button:
-        label: "Upload from device"
-        accepts: ["image/png", "image/jpeg", "image/webp"]
-    template_viewer: >
-      A view screen inside the container that displays the currently selected
-      or uploaded template.
-    text_input:
-      label: "Instructions"
-      description: >
-        Free text used to request specific changes to the form, aesthetic, or
-        equipment in the image.
-    process_button:
-      label: "Process"
-      visible_when: "a template has been selected or uploaded"
-      on_click: "Hand the container's data to Agent 1, then show the returned image in the Step 1 Right viewer."
-    iteration_behavior: >
-      At any time the user may change Step 1 Middle (template, text) and click
-      Process again. The new image overlays (replaces) the previous image in
-      the Step 1 Right viewer, so the user can iterate until satisfied.
-    llm_provider_dropdown: >
-      If feasible, a dropdown listing the available LLM providers so the user
-      can pick one; the selection is passed to Agent 1.
-    admin_panel: &admin_panel_rules
-      control: "Dropdown icon in the upper right corner of the container"
-      visible_to: [Kirk, Aaron]       # hidden from all other users
-      editable_by: [Kirk, Aaron]
-      opens: "A text input prompt for this Step's agent instructions"
-      behavior: >
-        Instructions typed here are saved and given to the agent. Enforce
-        visibility and edit permissions on the server side, not only in the UI.
 
   step_2_middle:
     name: "Step 2 Middle"
@@ -116,7 +63,14 @@ containers:
     llm_provider_dropdown: >
       If feasible, a dropdown listing the available LLM providers; the
       selection is passed to Agent 2.
-    admin_panel: *admin_panel_rules
+    admin_panel: &admin_panel_rules
+      control: "Dropdown icon in the upper right corner of the container"
+      visible_to: [Kirk, Aaron]       # hidden from all other users
+      editable_by: [Kirk, Aaron]
+      opens: "A text input prompt for this Step's agent instructions"
+      behavior: >
+        Instructions typed here are saved and given to the agent. Enforce
+        visibility and edit permissions on the server side, not only in the UI.
 
   step_3_middle:
     name: "Step 3 Middle"
@@ -144,7 +98,7 @@ containers:
     admin_panel: *admin_panel_rules
 
 # ---------------------------------------------------------------------------
-# LAYER 2: AGENTS (collect information, build context, call the LLM)
+# AGENTS (collect information, build context, call the LLM)
 # ---------------------------------------------------------------------------
 agents:
 
@@ -154,17 +108,30 @@ agents:
     purpose: >
       Collect the relevant inputs, build the context, and request one neutral
       image from the LLM.
+    invocation: >
+      When the webpage invokes Agent 1 after Process, collect the current inputs
+      for that request from the specified containers. Use the webpage's
+      server-side interface or request data; do not implement or manipulate UI.
     receives_from_webpage:
       - source: "Step 1 Left"
-        item: "image"
+        item: "current source image"
+        required: true
       - source: "Step 1 Middle"
-        item: "template image (selected or uploaded)"
+        item: "current template image (selected or uploaded)"
+        required: true
       - source: "Step 1 Middle"
-        item: "text instructions"
+        item: "current user text instructions for form, aesthetic, or equipment"
+        required: false
       - source: "Step 1 Middle admin panel"
-        item: "agent instructions (Kirk/Aaron-authored)"
+        item: "saved Agent 1 instructions (Kirk/Aaron-authored)"
       - source: "Step 1 Middle"
         item: "selected LLM provider (if the dropdown is implemented)"
+    input_handling: >
+      Obtain the actual source and template image data, not just their labels.
+      Keep the two images distinct in the request. If either required image is
+      missing, return an explicit error rather than sending an incomplete
+      request. On each invocation collect the latest inputs rather than
+      reusing a previous result.
     llm_config:   # PLACEHOLDERS - unique to Agent 1
       provider: "AGENT1_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT1_LLM_MODEL_PLACEHOLDER"
@@ -175,11 +142,28 @@ agents:
       status: >
         Future: the agent will send this request to the LLM. For now,
         implement a stub function with the placeholders above.
-      context: "Step 1 Left image + Step 1 Middle template + Step 1 Middle text + agent instructions"
+      context:
+        source_image: "Current image from Step 1 Left, to be converted."
+        style_reference: >
+          Current template image from Step 1 Middle, showing the desired
+          aesthetic. Workout Pro templates are black-and-white sketches without
+          background or facial features; a custom template may differ.
+        user_instructions: "Current Step 1 Middle text, if provided."
+        agent_instructions: "Saved Agent 1 instructions from Step 1 Middle."
+      task: >
+        Use the source image, template as an aesthetic reference, and user
+        instructions to produce one neutral image.
+      provider_selection: >
+        Use the provider selected for this request if available; otherwise use
+        Agent 1's configured provider. Keep model, endpoint, and API key
+        configuration specific to Agent 1.
     returns_to_webpage:
       type: image
       rule: "The LLM returns exactly one thing: an image (the neutral image)."
       destination: "Step 1 Right viewer"
+      handling: >
+        Return the image to the webpage for display in Step 1 Right; the agent
+        does not update the viewer itself. Report generation failures explicitly.
 
   agent_2:
     name: "Agent 2"
