@@ -1,5 +1,4 @@
 # Instructions for Claude Code: Movement Library agents.
-# Container descriptions for Steps 2 and 3 are retained pending their revision.
 
 project:
   name: Movement_Library
@@ -24,80 +23,6 @@ global_rules:
     placeholders only.
 
 # ---------------------------------------------------------------------------
-# Existing container descriptions for Steps 2 and 3 (not yet revised)
-# ---------------------------------------------------------------------------
-containers:
-
-  step_2_middle:
-    name: "Step 2 Middle"
-    serves_agent: agent_2
-    template_selection:
-      description: >
-        User selects one of two Workout Pro templates (default avatar skin,
-        background and aesthetic) or uploads a custom template.
-      workout_pro_templates:
-        - id: workout_pro_skin_1
-          label: "Workout Pro - Template 1"
-          image_path: "static/templates/step2_template_1.png"   # PLACEHOLDER, to be uploaded later
-        - id: workout_pro_skin_2
-          label: "Workout Pro - Template 2"
-          image_path: "static/templates/step2_template_2.png"   # PLACEHOLDER, to be uploaded later
-      upload_button:
-        label: "Upload from device"
-        accepts: ["image/png", "image/jpeg", "image/webp"]
-    template_viewer: >
-      A view screen inside the container that displays the currently selected
-      or uploaded template.
-    text_input:
-      label: "Extra instructions"
-      description: >
-        Optional free text for anything else the user wants changed about the
-        image being generated.
-    process_button:
-      label: "Process"
-      visible_when: "a template has been selected or uploaded"
-      on_click: "Hand the container's data to Agent 2, then show the returned image in the Step 2 Right viewer."
-    iteration_behavior: >
-      Each time the user clicks Process, the newly generated image overrides
-      the image currently in the Step 2 Right viewer.
-    llm_provider_dropdown: >
-      If feasible, a dropdown listing the available LLM providers; the
-      selection is passed to Agent 2.
-    admin_panel: &admin_panel_rules
-      control: "Dropdown icon in the upper right corner of the container"
-      visible_to: [Kirk, Aaron]       # hidden from all other users
-      editable_by: [Kirk, Aaron]
-      opens: "A text input prompt for this Step's agent instructions"
-      behavior: >
-        Instructions typed here are saved and given to the agent. Enforce
-        visibility and edit permissions on the server side, not only in the UI.
-
-  step_3_middle:
-    name: "Step 3 Middle"
-    serves_agent: agent_3
-    text_input:
-      label: "Extra comments"
-      description: "Free text describing any changes the user wants."
-    gif_options:
-      duration:
-        label: "GIF duration"
-        unit: seconds
-        control: "number input or slider"
-      frame_count:
-        label: "Number of frames"
-        control: "number input or slider"
-    process_button:
-      label: "Process"
-      on_click: "Hand the container's data to Agent 3, then load the returned GIF into the Step 3 Right viewport."
-    iteration_behavior: >
-      At any time the user may change the text or GIF options and click
-      Process again. The new GIF rewrites (replaces) the GIF in Step 3 Right.
-    llm_provider_dropdown: >
-      If feasible, a dropdown listing the available LLM providers; the
-      selection is passed to Agent 3.
-    admin_panel: *admin_panel_rules
-
-# ---------------------------------------------------------------------------
 # AGENTS (collect information, build context, call the LLM)
 # ---------------------------------------------------------------------------
 agents:
@@ -120,25 +45,38 @@ agents:
         item: "current template image (selected or uploaded)"
         required: true
       - source: "Step 1 Middle"
-        item: "text_input_user: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
+        item: "text_input_user_1: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
         required: false
       - source: "Step 1 Middle admin panel"
-        item: "saved text_input_agent if edited by Kirk or Aaron; otherwise use the initial instructions below"
+        item: "saved text_input_agent_1 use the initial instructions below"
         required: true
       - source: "Step 1 Middle admin panel"
-        item: "selected LLM provider (if the dropdown is implemented)"
+        item: "selected LLM provider"
+        required: true
+      - source: "Step 1 Middle admin panel"
+        item: "selected LLM model"
+        required: true
     admin_panel:
       source: "Step 1 Middle admin panel"
       access: "Only Kirk and Aaron may view or modify Agent 1 instructions and provider selection; enforce access server-side."
       llm_provider_dropdown: >
         If available, the provider selection belongs inside the admin panel and
         is used to configure Agent 1, not included as image-generation context.
+      llm_model_dropdown: >
+        If available, the provider selection belongs inside the admin panel and
+        is used to configure Agent 1, not included as image-generation context.
       instructions: >
         Use text_input_agent below as the initial fixed instructions. If Kirk
         or Aaron saves changes through the admin panel, use the saved version
         on subsequent requests. User comments do not edit these instructions.
-    text_input_agent: |
-      Create one neutral exercise image using the source image, template image,
+    text_input_agent_1: |
+      You are an expert trainer and also artist. you understand and will reasearch 
+      the best movements for exercises and also use the best techniques for 
+      artistic rendering. this step is about capturing the compcated body positions 
+      in exercese in the simplist artistic method. 
+      
+      Create one neutral exercise 
+      image using the source image, template image,
       and any user comments provided.
 
       Study the image from Step 1 Left, which should show a realistic human.
@@ -203,15 +141,23 @@ agents:
       the Step 2 Left image.
     receives_from_webpage:
       - source: "Step 2 Left"
-        item: "image to be changed"
+        item: "source image (uploaded)"
+        required: true
       - source: "Step 2 Middle"
         item: "template image (selected or uploaded)"
+        required: true
       - source: "Step 2 Middle"
-        item: "text instructions"
+        item: "text_input_user_2" instructions
+        required: true
       - source: "Step 2 Middle admin panel"
-        item: "agent instructions (Kirk/Aaron-authored)"
-      - source: "Step 2 Middle"
+        item: "text_input_agent_2" instructions (from below)"
+        required: true
+      - source: "Step 2 Middle admin panel"
         item: "selected LLM provider (if the dropdown is implemented)"
+        required: true
+      - source: "Step 2 Middle admin panel"
+        item: "selected LLM model (if the dropdown is implemented)"
+        required: true
     llm_config:   # PLACEHOLDERS - unique to Agent 2
       provider: "AGENT2_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT2_LLM_MODEL_PLACEHOLDER"
