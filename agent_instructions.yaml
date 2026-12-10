@@ -1,5 +1,5 @@
-# Instructions for Claude Code: build a Python webpage (Workout Pro)
-# Agents are defined below. Agent 1 is complete; Agent 2 and Agent 3 are placeholders.
+# Instructions for Claude Code: build a Python webpage (Movement Library)
+# Agents are defined below.
 
 project:
   name: Movement_Library
@@ -22,7 +22,7 @@ agents:
 
   agent_1:
     name: "Agent 1"
-    container: "Step 1 Middle"
+    container: "Step 1 - Realistic to Neutral Avatar"
     purpose: >
       Lets the user choose or upload a template, add text instructions, and send
       everything to an LLM that returns a single neutral image, shown in the
@@ -106,7 +106,7 @@ agents:
 
   agent_2:
     name: "Agent 2"
-    container: "Step 2 Middle"
+    container: "Step 2 - Neutrual Avatar to Asthetic Exercise"
     purpose: >
       Lets the user choose an avatar skin, background and aesthetic (via a
       template) plus optional text, and sends everything to an LLM that
@@ -188,7 +188,7 @@ agents:
 
   agent_3:
     name: "Agent 3"
-    container: "Step 3 Middle"
+    container: "Step 3 - Asthethic Exercise to GIF"
     purpose: >
       Lets the user set GIF options and extra comments, then sends them to an
       AI that creates a GIF from the Step 3 Left image and loads it into the
