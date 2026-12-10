@@ -234,18 +234,66 @@ agents:
     step: "Step 3 - Asthethic Exercise to GIF"
     purpose: >
       Collect the relevant inputs, build the context, and request one GIF from
-      the LLM based on the Step 3 Left image.
+      the LLM based on two images showing the extremes of an exercise movement.
+    invocation: >
+      When the webpage invokes Agent 3 after Process, collect the current inputs
+      from the specified containers using the webpage's server-side interface
+      or request data. Do not implement or manipulate the UI.
     receives_from_webpage:
       - source: "Step 3 Left"
-        item: "image"
+        item: "first image showing one extreme of the exercise movement"
+        required: true
+      - source: "Step 3 Left"
+        item: "second image showing the other extreme of the exercise movement"
+        required: true
       - source: "Step 3 Middle"
-        item: "text comments"
+        item: "text_input_user_3: the user's extra comments or specific commands"
+        required: false
       - source: "Step 3 Middle"
         item: "GIF duration and number of frames"
+        required: true
       - source: "Step 3 Middle admin panel"
-        item: "agent instructions (Kirk/Aaron-authored)"
-      - source: "Step 3 Middle"
-        item: "selected LLM provider (if the dropdown is implemented)"
+        item: "saved text_input_agent_3 if edited by Kirk or Aaron; otherwise use the initial instructions below"
+        required: true
+      - source: "Step 3 Middle admin panel"
+        item: "selected LLM provider"
+        required: true
+      - source: "Step 3 Middle admin panel"
+        item: "selected LLM model"
+        required: true
+    admin_panel:
+      source: "Step 3 Middle admin panel"
+      access: "Only Kirk and Aaron may view or modify Agent 3 instructions and provider/model selection; enforce access server-side."
+      llm_provider_dropdown: >
+        If available, the provider selection belongs inside the admin panel and
+        configures Agent 3 rather than becoming GIF-generation context.
+      llm_model_dropdown: >
+        If available, the model selection belongs inside the admin panel and
+        configures Agent 3 rather than becoming GIF-generation context.
+      instructions: >
+        Use text_input_agent_3 below as the initial fixed instructions. If Kirk
+        or Aaron saves changes through the admin panel, use the saved version
+        on subsequent requests. User comments do not edit these instructions.
+    text_input_agent_3: |
+      Create one animated GIF of the exercise using both images from Step 3
+      Left, the GIF duration and number of frames from Step 3 Middle, and any
+      user comments provided.
+
+      Study both images: each represents one extreme of the same exercise
+      movement. Use them as the movement's endpoint references and create
+      intermediate frames that show a coherent transition between the two
+      positions. Preserve the subject, equipment, camera angle, background, and
+      visual style consistently, taking both reference images into account.
+
+      Follow the requested GIF duration and frame count. Consider
+      text_input_user_3 from Step 3 Middle as specific commands or requested
+      changes. Return only the resulting animated GIF.
+    input_handling: >
+      Obtain the actual image data for both positions from Step 3 Left and keep
+      them distinct in the request. Step 3 Middle supplies GIF settings and
+      text, not a template or image. If either image or a required GIF setting
+      is missing or invalid, return an explicit error instead of sending an
+      incomplete request. Collect the latest inputs on every invocation.
     llm_config:   # PLACEHOLDERS - unique to Agent 3
       provider: "AGENT3_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT3_LLM_MODEL_PLACEHOLDER"
@@ -256,8 +304,24 @@ agents:
       status: >
         Future: the agent will send this request to the LLM. For now,
         implement a stub function with the placeholders above.
-      context: "Step 3 Left image + Step 3 Middle text + duration + frame count + agent instructions"
+      context:
+        first_image: "First movement-extreme image from Step 3 Left."
+        second_image: "Second movement-extreme image from Step 3 Left."
+        gif_options: "GIF duration in seconds and number of frames from Step 3 Middle."
+        text_input_user: "Optional comments or commands from Step 3 Middle; never overrides text_input_agent_3."
+        text_input_agent: "Saved admin instructions if present, otherwise the initial text_input_agent_3 above."
+      task: >
+        Create one animated GIF using the two movement-extreme images and the
+        requested GIF settings, taking the user's comments into account.
+      provider_selection: >
+        Use the provider and model selected in the Step 3 Middle admin panel if
+        available; otherwise use Agent 3's configured provider and model. Keep
+        its endpoint and API key configuration separate from the other agents.
     returns_to_webpage:
       type: gif
       rule: "The LLM returns exactly one thing: the animated image (GIF)."
       destination: "Step 3 Right viewport"
+      handling: >
+        Return the GIF to the webpage for display in Step 3 Right, replacing the
+        previous GIF. The agent does not update the viewer itself. Report
+        generation failures explicitly.
