@@ -120,12 +120,20 @@ agents:
         item: "current template image (selected or uploaded)"
         required: true
       - source: "Step 1 Middle"
-        item: "current user text instructions for form, aesthetic, or equipment"
+        item: "text_input_user: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
         required: false
       - source: "Step 1 Middle admin panel"
-        item: "saved Agent 1 instructions (Kirk/Aaron-authored)"
+        item: "text_input_agent: Agent 1's fixed instructions (Kirk/Aaron-authored)"
+        required: true
       - source: "Step 1 Middle"
         item: "selected LLM provider (if the dropdown is implemented)"
+    text_input_agent: >
+      # FIXED INSTRUCTIONS FOR AGENT 1 - PLACEHOLDER, to be written by Kirk/Aaron.
+      This is a fixed set of instructions defining how the LLM must behave for
+      this Step. It is the same on every request and is not changed by the user.
+      It is entered and edited only through the Step 1 Middle admin panel
+      (visible to Kirk and Aaron only) and is always sent with the request.
+      It is distinct from text_input_user, which varies per request.
     input_handling: >
       Obtain the actual source and template image data, not just their labels.
       Keep the two images distinct in the request. If either required image is
@@ -148,8 +156,8 @@ agents:
           Current template image from Step 1 Middle, showing the desired
           aesthetic. Workout Pro templates are black-and-white sketches without
           background or facial features; a custom template may differ.
-        user_instructions: "Current Step 1 Middle text, if provided."
-        agent_instructions: "Saved Agent 1 instructions from Step 1 Middle."
+        text_input_user: "Extra comments/changes from Step 1 Middle, if provided. Considered by the LLM, but never overrides text_input_agent."
+        text_input_agent: "The fixed instructions defined below under text_input_agent."
       task: >
         Use the source image, template as an aesthetic reference, and user
         instructions to produce one neutral image.
