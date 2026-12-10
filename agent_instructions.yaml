@@ -106,7 +106,85 @@ agents:
 
   agent_2:
     name: "Agent 2"
-    status: "TODO - instructions to be provided"
+    container: "Step 2 Middle"
+    purpose: >
+      Lets the user choose an avatar skin, background and aesthetic (via a
+      template) plus optional text, and sends everything to an LLM that
+      transforms the Step 2 Left image into a new image shown in the
+      Step 2 Right viewer.
+
+    ui:
+      template_selection:
+        description: >
+          User selects one of the default avatar skin / background / aesthetic
+          templates, or uploads a custom template.
+        workout_pro_templates:
+          - id: workout_pro_skin_1
+            label: "Workout Pro - Template 1"
+            image_path: "static/templates/step2_template_1.png"   # PLACEHOLDER, to be uploaded later
+          - id: workout_pro_skin_2
+            label: "Workout Pro - Template 2"
+            image_path: "static/templates/step2_template_2.png"   # PLACEHOLDER, to be uploaded later
+        upload_button:
+          label: "Upload from device"
+          accepts: ["image/png", "image/jpeg", "image/webp"]
+      template_viewer: >
+        A view screen inside the container that displays the currently selected
+        or uploaded template.
+      text_input:
+        label: "Extra instructions"
+        description: >
+          Optional free text for anything else the user wants changed about the
+          image being generated.
+      process_button:
+        label: "Process"
+        visible_when: "a template has been selected or uploaded"   # same behavior as Agent 1
+        on_click:
+          - Collect the context (see llm_request.context).
+          - Send it to the LLM configured for this agent.
+          - Place the returned image in the Step 2 Right viewer.
+      iteration_behavior: >
+        Each time the user clicks Process, the newly generated image overrides
+        the image currently in the Step 2 Right viewer.
+      llm_provider_dropdown: >
+        If feasible, include a dropdown in the container listing the available
+        LLM providers so the user can pick one.
+
+    admin_panel:
+      location: "Upper right corner of the Step 2 Middle container"
+      control: "Dropdown icon"
+      visible_to: [Kirk, Aaron]
+      editable_by: [Kirk, Aaron]
+      opens: "A text input prompt for this agent's (Step 2 Middle) system instructions"
+      behavior: >
+        Same as Agent 1: instructions are saved and used in the LLM request;
+        enforce visibility and edit permissions on the server side.
+
+    llm_config:   # PLACEHOLDERS - unique to Agent 2
+      provider: "AGENT2_LLM_PROVIDER_PLACEHOLDER"
+      model: "AGENT2_LLM_MODEL_PLACEHOLDER"
+      api_key_env: "AGENT2_LLM_API_KEY"
+      endpoint: "AGENT2_LLM_ENDPOINT_PLACEHOLDER"
+      extra_params: {}
+
+    llm_request:
+      status: >
+        Future: the webpage will send this request to the LLM. For now,
+        implement a stub function with the placeholders above.
+      context:
+        - source: "Step 2 Left"
+          item: "image to be changed"
+        - source: "Step 2 Middle"
+          item: "template image (selected or uploaded)"
+        - source: "Step 2 Middle"
+          item: "text instructions"
+        - source: "Step 2 Middle admin panel"
+          item: "agent instructions (Kirk/Aaron-authored)"
+      task: "Apply the template's avatar skin, background and aesthetic to the Step 2 Left image."
+      response:
+        type: image
+        rule: "The LLM returns exactly one thing: an image."
+        destination: "Step 2 Right viewer"
 
   agent_3:
     name: "Agent 3"
