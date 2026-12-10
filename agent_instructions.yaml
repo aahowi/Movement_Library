@@ -1,255 +1,249 @@
 # Instructions for Claude Code: build a Python webpage (Movement Library)
-# Agents are defined below.
+# Two layers: (1) webpage containers = everything the user sees and does,
+# (2) agents = collect the relevant information, build the LLM context, call the LLM.
 
 project:
   name: Movement_Library
   language: Python
   goal: >
     Build a webpage in Python (e.g., Flask or FastAPI with HTML templates) made of
-    containers (Step 1 Left, Step 1 Middle, Step 1 Right, ...). Each container is
-    backed by its own LLM agent.
+    containers (Step 1 Left, Step 1 Middle, Step 1 Right, ...). Each Step has a
+    webpage container layer and a separate LLM agent that serves it.
 
 global_rules:
   admin_users: [Kirk, Aaron]   # only these users can see/edit agent instructions
+  responsibility_split:
+    webpage_containers: >
+      Own all user interaction: uploading images, selecting templates and
+      options, entering text, viewers, buttons (Process), dropdowns (LLM
+      provider), the admin panel, and displaying results.
+    agents: >
+      Do NOT handle any UI. An agent only (1) receives the relevant information
+      from its container when Process is clicked, (2) assembles it into the
+      context for the LLM, (3) sends the request to its configured LLM, and
+      (4) returns the LLM's single output to the container.
   llm_per_container: >
-    Every container can use a different LLM. Each agent therefore has its own
+    Every Step can use a different LLM. Each agent therefore has its own
     LLM placeholder settings (provider, model, API key, etc.).
   secrets: >
     Never hardcode API keys. Read them from environment variables; leave
     placeholders only.
 
+# ---------------------------------------------------------------------------
+# LAYER 1: WEBPAGE CONTAINERS (UI and user actions)
+# ---------------------------------------------------------------------------
+containers:
+
+  step_1_middle:
+    name: "Step 1 Middle"
+    serves_agent: agent_1
+    template_selection:
+      description: >
+        User first selects a Workout Pro template or uploads a custom template.
+      workout_pro_templates:
+        - id: workout_pro_male
+          label: "Workout Pro - Male"
+          image_path: "static/templates/workout_pro_male.png"   # PLACEHOLDER, to be uploaded later
+        - id: workout_pro_female
+          label: "Workout Pro - Female"
+          image_path: "static/templates/workout_pro_female.png" # PLACEHOLDER, to be uploaded later
+      template_style: >
+        Sketch-type images, black and white, no background, no facial features.
+        Their purpose is to show the LLM the aesthetic format we want.
+      upload_button:
+        label: "Upload from device"
+        accepts: ["image/png", "image/jpeg", "image/webp"]
+    template_viewer: >
+      A view screen inside the container that displays the currently selected
+      or uploaded template.
+    text_input:
+      label: "Instructions"
+      description: >
+        Free text used to request specific changes to the form, aesthetic, or
+        equipment in the image.
+    process_button:
+      label: "Process"
+      visible_when: "a template has been selected or uploaded"
+      on_click: "Hand the container's data to Agent 1, then show the returned image in the Step 1 Right viewer."
+    iteration_behavior: >
+      At any time the user may change Step 1 Middle (template, text) and click
+      Process again. The new image overlays (replaces) the previous image in
+      the Step 1 Right viewer, so the user can iterate until satisfied.
+    llm_provider_dropdown: >
+      If feasible, a dropdown listing the available LLM providers so the user
+      can pick one; the selection is passed to Agent 1.
+    admin_panel: &admin_panel_rules
+      control: "Dropdown icon in the upper right corner of the container"
+      visible_to: [Kirk, Aaron]       # hidden from all other users
+      editable_by: [Kirk, Aaron]
+      opens: "A text input prompt for this Step's agent instructions"
+      behavior: >
+        Instructions typed here are saved and given to the agent. Enforce
+        visibility and edit permissions on the server side, not only in the UI.
+
+  step_2_middle:
+    name: "Step 2 Middle"
+    serves_agent: agent_2
+    template_selection:
+      description: >
+        User selects one of two Workout Pro templates (default avatar skin,
+        background and aesthetic) or uploads a custom template.
+      workout_pro_templates:
+        - id: workout_pro_skin_1
+          label: "Workout Pro - Template 1"
+          image_path: "static/templates/step2_template_1.png"   # PLACEHOLDER, to be uploaded later
+        - id: workout_pro_skin_2
+          label: "Workout Pro - Template 2"
+          image_path: "static/templates/step2_template_2.png"   # PLACEHOLDER, to be uploaded later
+      upload_button:
+        label: "Upload from device"
+        accepts: ["image/png", "image/jpeg", "image/webp"]
+    template_viewer: >
+      A view screen inside the container that displays the currently selected
+      or uploaded template.
+    text_input:
+      label: "Extra instructions"
+      description: >
+        Optional free text for anything else the user wants changed about the
+        image being generated.
+    process_button:
+      label: "Process"
+      visible_when: "a template has been selected or uploaded"
+      on_click: "Hand the container's data to Agent 2, then show the returned image in the Step 2 Right viewer."
+    iteration_behavior: >
+      Each time the user clicks Process, the newly generated image overrides
+      the image currently in the Step 2 Right viewer.
+    llm_provider_dropdown: >
+      If feasible, a dropdown listing the available LLM providers; the
+      selection is passed to Agent 2.
+    admin_panel: *admin_panel_rules
+
+  step_3_middle:
+    name: "Step 3 Middle"
+    serves_agent: agent_3
+    text_input:
+      label: "Extra comments"
+      description: "Free text describing any changes the user wants."
+    gif_options:
+      duration:
+        label: "GIF duration"
+        unit: seconds
+        control: "number input or slider"
+      frame_count:
+        label: "Number of frames"
+        control: "number input or slider"
+    process_button:
+      label: "Process"
+      on_click: "Hand the container's data to Agent 3, then load the returned GIF into the Step 3 Right viewport."
+    iteration_behavior: >
+      At any time the user may change the text or GIF options and click
+      Process again. The new GIF rewrites (replaces) the GIF in Step 3 Right.
+    llm_provider_dropdown: >
+      If feasible, a dropdown listing the available LLM providers; the
+      selection is passed to Agent 3.
+    admin_panel: *admin_panel_rules
+
+# ---------------------------------------------------------------------------
+# LAYER 2: AGENTS (collect information, build context, call the LLM)
+# ---------------------------------------------------------------------------
 agents:
 
   agent_1:
     name: "Agent 1"
-    container: "Step 1 - Realistic to Neutral Avatar"
+    step: "Step 1 - Realistic to Neutral Avatar"
     purpose: >
-      Lets the user choose or upload a template, add text instructions, and send
-      everything to an LLM that returns a single neutral image, shown in the
-      Step 1 Right viewer.
-
-    ui:
-      template_selection:
-        description: >
-          User first selects a Workout Pro template or uploads a custom template.
-        workout_pro_templates:
-          - id: workout_pro_male
-            label: "Workout Pro - Male"
-            image_path: "static/templates/workout_pro_male.png"   # PLACEHOLDER, to be uploaded later
-          - id: workout_pro_female
-            label: "Workout Pro - Female"
-            image_path: "static/templates/workout_pro_female.png" # PLACEHOLDER, to be uploaded later
-        template_style: >
-          Sketch-type images, black and white, no background, no facial features.
-          Their purpose is to show the LLM the aesthetic format we want.
-        upload_button:
-          label: "Upload from device"
-          accepts: ["image/png", "image/jpeg", "image/webp"]
-      template_viewer: >
-        A view screen inside the container that displays the currently selected
-        or uploaded template.
-      text_input:
-        label: "Instructions"
-        description: >
-          Free text used to request specific changes to the form, aesthetic, or
-          equipment in the image.
-      process_button:
-        label: "Process"
-        visible_when: "a template has been selected or uploaded"
-        on_click:
-          - Collect the context (see llm_request.context).
-          - Send it to the LLM configured for this agent.
-          - Place the returned image in the Step 1 Right viewer.
-      iteration_behavior: >
-        At any time the user may change Step 1 Middle (template, text) and click
-        Process again. The new image overlays (replaces) the previous image in
-        the Step 1 Right viewer, so the user can iterate until satisfied.
-      llm_provider_dropdown: >
-        If feasible, include a dropdown in the container listing the available
-        LLM providers so the user can pick one.
-
-    admin_panel:
-      location: "Upper right corner of the Step 1 Middle container"
-      control: "Dropdown icon"
-      visible_to: [Kirk, Aaron]       # hidden from all other users
-      editable_by: [Kirk, Aaron]
-      opens: "A text input prompt for this agent's (Step 1 Middle) system instructions"
-      behavior: >
-        Instructions typed here are saved and used as the agent's instructions
-        in the LLM request. Enforce visibility and edit permissions on the
-        server side, not only in the UI.
-
+      Collect the relevant inputs, build the context, and request one neutral
+      image from the LLM.
+    receives_from_webpage:
+      - source: "Step 1 Left"
+        item: "image"
+      - source: "Step 1 Middle"
+        item: "template image (selected or uploaded)"
+      - source: "Step 1 Middle"
+        item: "text instructions"
+      - source: "Step 1 Middle admin panel"
+        item: "agent instructions (Kirk/Aaron-authored)"
+      - source: "Step 1 Middle"
+        item: "selected LLM provider (if the dropdown is implemented)"
     llm_config:   # PLACEHOLDERS - unique to Agent 1
       provider: "AGENT1_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT1_LLM_MODEL_PLACEHOLDER"
       api_key_env: "AGENT1_LLM_API_KEY"
       endpoint: "AGENT1_LLM_ENDPOINT_PLACEHOLDER"
       extra_params: {}
-
     llm_request:
       status: >
-        Future: the webpage will send this request to the LLM. For now,
+        Future: the agent will send this request to the LLM. For now,
         implement a stub function with the placeholders above.
-      context:
-        - source: "Step 1 Left"
-          item: "image"
-        - source: "Step 1 Middle"
-          item: "template image (selected or uploaded)"
-        - source: "Step 1 Middle"
-          item: "text instructions"
-        - source: "Step 1 Middle admin panel"
-          item: "agent instructions (Kirk/Aaron-authored)"
-      response:
-        type: image
-        rule: "The LLM returns exactly one thing: an image (the neutral image)."
-        destination: "Step 1 Right viewer"
+      context: "Step 1 Left image + Step 1 Middle template + Step 1 Middle text + agent instructions"
+    returns_to_webpage:
+      type: image
+      rule: "The LLM returns exactly one thing: an image (the neutral image)."
+      destination: "Step 1 Right viewer"
 
   agent_2:
     name: "Agent 2"
-    container: "Step 2 - Neutrual Avatar to Asthetic Exercise"
+    step: "Step 2 - Neutrual Avatar to Asthetic Exercise"
     purpose: >
-      Lets the user choose an avatar skin, background and aesthetic (via a
-      template) plus optional text, and sends everything to an LLM that
-      transforms the Step 2 Left image into a new image shown in the
-      Step 2 Right viewer.
-
-    ui:
-      template_selection:
-        description: >
-          User selects one of the default avatar skin / background / aesthetic
-          templates, or uploads a custom template.
-        workout_pro_templates:
-          - id: workout_pro_skin_1
-            label: "Workout Pro - Template 1"
-            image_path: "static/templates/step2_template_1.png"   # PLACEHOLDER, to be uploaded later
-          - id: workout_pro_skin_2
-            label: "Workout Pro - Template 2"
-            image_path: "static/templates/step2_template_2.png"   # PLACEHOLDER, to be uploaded later
-        upload_button:
-          label: "Upload from device"
-          accepts: ["image/png", "image/jpeg", "image/webp"]
-      template_viewer: >
-        A view screen inside the container that displays the currently selected
-        or uploaded template.
-      text_input:
-        label: "Extra instructions"
-        description: >
-          Optional free text for anything else the user wants changed about the
-          image being generated.
-      process_button:
-        label: "Process"
-        visible_when: "a template has been selected or uploaded"   # same behavior as Agent 1
-        on_click:
-          - Collect the context (see llm_request.context).
-          - Send it to the LLM configured for this agent.
-          - Place the returned image in the Step 2 Right viewer.
-      iteration_behavior: >
-        Each time the user clicks Process, the newly generated image overrides
-        the image currently in the Step 2 Right viewer.
-      llm_provider_dropdown: >
-        If feasible, include a dropdown in the container listing the available
-        LLM providers so the user can pick one.
-
-    admin_panel:
-      location: "Upper right corner of the Step 2 Middle container"
-      control: "Dropdown icon"
-      visible_to: [Kirk, Aaron]
-      editable_by: [Kirk, Aaron]
-      opens: "A text input prompt for this agent's (Step 2 Middle) system instructions"
-      behavior: >
-        Same as Agent 1: instructions are saved and used in the LLM request;
-        enforce visibility and edit permissions on the server side.
-
+      Collect the relevant inputs, build the context, and request one image from
+      the LLM that applies the template (avatar skin, background, aesthetic) to
+      the Step 2 Left image.
+    receives_from_webpage:
+      - source: "Step 2 Left"
+        item: "image to be changed"
+      - source: "Step 2 Middle"
+        item: "template image (selected or uploaded)"
+      - source: "Step 2 Middle"
+        item: "text instructions"
+      - source: "Step 2 Middle admin panel"
+        item: "agent instructions (Kirk/Aaron-authored)"
+      - source: "Step 2 Middle"
+        item: "selected LLM provider (if the dropdown is implemented)"
     llm_config:   # PLACEHOLDERS - unique to Agent 2
       provider: "AGENT2_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT2_LLM_MODEL_PLACEHOLDER"
       api_key_env: "AGENT2_LLM_API_KEY"
       endpoint: "AGENT2_LLM_ENDPOINT_PLACEHOLDER"
       extra_params: {}
-
     llm_request:
       status: >
-        Future: the webpage will send this request to the LLM. For now,
+        Future: the agent will send this request to the LLM. For now,
         implement a stub function with the placeholders above.
-      context:
-        - source: "Step 2 Left"
-          item: "image to be changed"
-        - source: "Step 2 Middle"
-          item: "template image (selected or uploaded)"
-        - source: "Step 2 Middle"
-          item: "text instructions"
-        - source: "Step 2 Middle admin panel"
-          item: "agent instructions (Kirk/Aaron-authored)"
-      task: "Apply the template's avatar skin, background and aesthetic to the Step 2 Left image."
-      response:
-        type: image
-        rule: "The LLM returns exactly one thing: an image."
-        destination: "Step 2 Right viewer"
+      context: "Step 2 Left image + Step 2 Middle template + Step 2 Middle text + agent instructions"
+    returns_to_webpage:
+      type: image
+      rule: "The LLM returns exactly one thing: an image."
+      destination: "Step 2 Right viewer"
 
   agent_3:
     name: "Agent 3"
-    container: "Step 3 - Asthethic Exercise to GIF"
+    step: "Step 3 - Asthethic Exercise to GIF"
     purpose: >
-      Lets the user set GIF options and extra comments, then sends them to an
-      AI that creates a GIF from the Step 3 Left image and loads it into the
-      Step 3 Right viewport.
-
-    ui:
-      text_input:
-        label: "Extra comments"
-        description: "Free text describing any changes the user wants."
-      gif_options:
-        duration:
-          label: "GIF duration"
-          unit: seconds
-          control: "number input or slider"
-        frame_count:
-          label: "Number of frames"
-          control: "number input or slider"
-      process_button:
-        label: "Process"
-        on_click:
-          - Collect the context (see llm_request.context).
-          - Send it to the LLM configured for this agent.
-          - Load the returned GIF into the Step 3 Right viewport.
-      iteration_behavior: >
-        At any time the user may change the text or GIF options and click
-        Process again. The new GIF rewrites (replaces) the GIF in Step 3 Right.
-      llm_provider_dropdown: >
-        If feasible, include a dropdown in the container listing the available
-        LLM providers so the user can pick one.
-
-    admin_panel:
-      location: "Upper right corner of the Step 3 Middle container"
-      control: "Dropdown icon"
-      visible_to: [Kirk, Aaron]
-      editable_by: [Kirk, Aaron]
-      opens: "A text input prompt for this agent's (Step 3 Middle) system instructions"
-      behavior: >
-        Same as Agents 1 and 2: instructions are saved and used in the LLM
-        request; enforce visibility and edit permissions on the server side.
-
+      Collect the relevant inputs, build the context, and request one GIF from
+      the LLM based on the Step 3 Left image.
+    receives_from_webpage:
+      - source: "Step 3 Left"
+        item: "image"
+      - source: "Step 3 Middle"
+        item: "text comments"
+      - source: "Step 3 Middle"
+        item: "GIF duration and number of frames"
+      - source: "Step 3 Middle admin panel"
+        item: "agent instructions (Kirk/Aaron-authored)"
+      - source: "Step 3 Middle"
+        item: "selected LLM provider (if the dropdown is implemented)"
     llm_config:   # PLACEHOLDERS - unique to Agent 3
       provider: "AGENT3_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT3_LLM_MODEL_PLACEHOLDER"
       api_key_env: "AGENT3_LLM_API_KEY"
       endpoint: "AGENT3_LLM_ENDPOINT_PLACEHOLDER"
       extra_params: {}
-
     llm_request:
       status: >
-        Future: the webpage will send this request to the LLM. For now,
+        Future: the agent will send this request to the LLM. For now,
         implement a stub function with the placeholders above.
-      context:
-        - source: "Step 3 Left"
-          item: "image"
-        - source: "Step 3 Middle"
-          item: "text comments"
-        - source: "Step 3 Middle"
-          item: "GIF duration and number of frames"
-        - source: "Step 3 Middle admin panel"
-          item: "agent instructions (Kirk/Aaron-authored)"
-      response:
-        type: gif
-        rule: "The LLM returns exactly one thing: the animated image (GIF)."
-        destination: "Step 3 Right viewport"
+      context: "Step 3 Left image + Step 3 Middle text + duration + frame count + agent instructions"
+    returns_to_webpage:
+      type: gif
+      rule: "The LLM returns exactly one thing: the animated image (GIF)."
+      destination: "Step 3 Right viewport"
