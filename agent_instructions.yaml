@@ -42,7 +42,7 @@ agents:
         item: "current source image"
         required: true
       - source: "Step 1 Middle"
-        item: "current template image (selected or uploaded)"
+        item: "uploaded image"
         required: true
       - source: "Step 1 Middle"
         item: "text_input_user_1: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
@@ -112,9 +112,7 @@ agents:
       context:
         source_image: "Current image from Step 1 Left, to be converted."
         style_reference: >
-          Current template image from Step 1 Middle, showing the desired
-          aesthetic. Workout Pro templates are black-and-white sketches without
-          background or facial features; a custom template may differ.
+          Uploaded image from Step 1 Middle, showing the desired aesthetic.
         text_input_user: "Extra comments/changes from Step 1 Middle, if provided. Considered by the LLM, but never overrides text_input_agent."
         text_input_agent: "The current fixed instructions: the saved admin version if present, otherwise the text_input_agent defined above."
       task: >
@@ -137,8 +135,8 @@ agents:
     step: "Step 2 - Neutrual Avatar to Asthetic Exercise"
     purpose: >
       Collect the relevant inputs, build the context, and request one image from
-      the LLM that adds an avatar skin and background, based on the selected
-      template, to the neutral image.
+      the LLM that adds an avatar skin and background, based on the uploaded
+      image, to the neutral image.
     invocation: >
       When the webpage invokes Agent 2 after Process, collect the current inputs
       for that request from the specified containers. Use the webpage's
@@ -148,7 +146,7 @@ agents:
         item: "current neutral image (usually the output of Step 1 Right, but it may be a different, similar image that was loaded)"
         required: true
       - source: "Step 2 Middle"
-        item: "current template image (one of 2 default Workout Pro templates, or an uploaded custom template)"
+        item: "uploaded image"
         required: true
       - source: "Step 2 Middle"
         item: "text_input_user_2: the user's extra comments or requested changes for the LLM to consider"
