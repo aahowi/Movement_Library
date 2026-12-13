@@ -14,7 +14,7 @@ global_rules:
       Do NOT handle any UI. An agent only (1) receives the relevant information
       from the webpage when Process is clicked, (2) assembles it into the
       context for the LLM, (3) sends the request to its configured LLM, and
-      (4) returns the LLM's single output to the container.
+      (4) returns the outputs specified for that skill to the container.
   llm_per_container: >
     Every Skill can use a different LLM. Each agent therefore has its own
     LLM placeholder settings (provider, model, API key, etc.).
@@ -27,9 +27,115 @@ global_rules:
 # ---------------------------------------------------------------------------
 agents:
 
+  agent_1a:
+    name: "Agent 1A"
+    skill: "Skill 1A - Realistic Video to Neutral"
+    purpose: >
+      Collect the relevant inputs, build the context, and produce two neutral
+      images from the source video or animation.
+    invocation: >
+      When the webpage invokes Agent 1A after Process, collect the current inputs
+      for that request from the specified containers. Use the webpage's
+      server-side interface or request data; do not implement or manipulate UI.
+    receives_from_webpage:
+      - source: "Skill 1A Left"
+        item: "current MP4 video, GIF, or video link"
+        required: true
+      - source: "Skill 1A Middle"
+        item: "uploaded image"
+        required: true
+      - source: "Skill 1A Middle"
+        item: "text_input_user_1a: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
+        required: false
+      - source: "Skill 1A Middle admin panel"
+        item: "saved text_input_agent_1a use the initial instructions below"
+        required: true
+      - source: "Skill 1A Middle admin panel"
+        item: "selected LLM provider"
+        required: true
+      - source: "Skill 1A Middle admin panel"
+        item: "selected LLM model"
+        required: true
+    admin_panel:
+      source: "Skill 1A Middle admin panel"
+      access: "Only Kirk and Aaron may view or modify Agent 1A instructions and provider selection; enforce access server-side."
+      llm_provider_dropdown: >
+        If available, the provider selection belongs inside the admin panel and
+        is used to configure Agent 1A, not included as image-generation context.
+      llm_model_dropdown: >
+        The model selection belongs inside the admin panel and configures
+        Agent 1A, not image-generation context. Include GPT Image 2.6 Sunburst
+        and GPT Image 2.6 Flare as options; their provider, model IDs,
+        capabilities, and availability must be verified before use.
+      instructions: >
+        Use text_input_agent below as the initial fixed instructions. If Kirk
+        or Aaron saves changes through the admin panel, use the saved version
+        on subsequent requests. User comments do not edit these instructions.
+    text_input_agent_1a: |
+      You are an expert trainer and also artist. you understand and will reasearch
+      the best movements for exercises and also use the best techniques for
+      artistic rendering. this skill is about capturing the compcated body positions
+      in exercese in the simplist artistic method.
+
+      Create two neutral exercise images using the source video or GIF, template
+      image, and any user comments provided.
+
+      Study the video or GIF from Skill 1A Left, which should show a realistic
+      human. Identify exercise positions, equipment or machine, and camera angle.
+      Preserve these in the results unless the user's comments request a change.
+      Remove the source background and irrelevant details.
+
+      Study the template image from Skill 1A Middle. It may show a sketch of one
+      individual in multiple configurations. Use the individual's appearance
+      and the template's visual and background aesthetic as the style reference
+      for the result, not as a replacement for the source exercise position.
+
+      Consider text_input_user from Skill 1A Middle as specific requested changes.
+      For example, bring a barbell down to the individual's chest or move the
+      individual's forearm into a vertical position rather than leaning back.
+      Return only the two resulting images.
+    input_handling: >
+      Obtain the source video or GIF and reference image, not just their labels.
+      Resolve video links using a supported integration or return an explicit
+      error if a link or media cannot be accessed or processed. If either
+      required input is missing, return an explicit error rather than sending
+      an incomplete request. Collect the latest inputs on each invocation.
+    llm_config:   # PLACEHOLDERS - unique to Agent 1A
+      provider: "AGENT1A_LLM_PROVIDER_PLACEHOLDER"
+      model: "AGENT1A_LLM_MODEL_PLACEHOLDER"
+      api_key_env: "AGENT1A_LLM_API_KEY"
+      endpoint: "AGENT1A_LLM_ENDPOINT_PLACEHOLDER"
+      extra_params: {}
+    llm_request:
+      status: >
+        Send this request using the configured provider and model. Until the
+        integration is available, return an explicit not-configured error.
+      context:
+        source_media: "Current MP4, GIF, or video link from Skill 1A Left."
+        style_reference: >
+          Uploaded image from Skill 1A Middle, showing the desired aesthetic.
+        text_input_user: "Extra comments/changes from Skill 1A Middle, if provided. Considered by the LLM, but never overrides text_input_agent."
+        text_input_agent: "The current fixed instructions: the saved admin version if present, otherwise the text_input_agent defined above."
+      task: >
+        Use the source media, template as an aesthetic reference, and user
+        instructions to produce two neutral images. If the configured provider
+        cannot process the source or produce the required results, report an
+        explicit error rather than fabricating outputs.
+      provider_selection: >
+        Use the provider selected in the Skill 1A Middle admin panel if available;
+        otherwise use Agent 1A's configured provider. Keep model, endpoint, and
+        API key configuration specific to Agent 1A.
+    returns_to_webpage:
+      type: images
+      rule: "Return two neutral images."
+      destination: "Skill 1A Right viewers"
+      handling: >
+        Return both images to the webpage for display in Skill 1A Right; the
+        agent does not update the viewers itself. Report failures explicitly.
+
   agent_1:
     name: "Agent 1"
-    skill: "Skill 1 - Realistic to Neutral Avatar"
+    skill: "Skill 1B - Realistic Image to Neutral"
     purpose: >
       Collect the relevant inputs, build the context, and request one neutral
       image from the LLM.
@@ -38,26 +144,26 @@ agents:
       for that request from the specified containers. Use the webpage's
       server-side interface or request data; do not implement or manipulate UI.
     receives_from_webpage:
-      - source: "Skill 1 Left"
+      - source: "Skill 1B Left"
         item: "current source image"
         required: true
-      - source: "Skill 1 Middle"
+      - source: "Skill 1B Middle"
         item: "uploaded image"
         required: true
-      - source: "Skill 1 Middle"
+      - source: "Skill 1B Middle"
         item: "text_input_user_1: the user's extra comments or requested changes for the LLM to consider (form, aesthetic, equipment)"
         required: false
-      - source: "Skill 1 Middle admin panel"
+      - source: "Skill 1B Middle admin panel"
         item: "saved text_input_agent_1 use the initial instructions below"
         required: true
-      - source: "Skill 1 Middle admin panel"
+      - source: "Skill 1B Middle admin panel"
         item: "selected LLM provider"
         required: true
-      - source: "Skill 1 Middle admin panel"
+      - source: "Skill 1B Middle admin panel"
         item: "selected LLM model"
         required: true
     admin_panel:
-      source: "Skill 1 Middle admin panel"
+      source: "Skill 1B Middle admin panel"
       access: "Only Kirk and Aaron may view or modify Agent 1 instructions and provider selection; enforce access server-side."
       llm_provider_dropdown: >
         If available, the provider selection belongs inside the admin panel and
@@ -81,17 +187,17 @@ agents:
       image using the source image, template image,
       and any user comments provided.
 
-      Study the image from Skill 1 Left, which should show a realistic human.
+      Study the image from Skill 1B Left, which should show a realistic human.
       Identify the exercise position, equipment or machine, and camera angle.
       Preserve these in the result unless the user's comments request a change.
       Remove the source background and irrelevant details.
 
-      Study the template image from Skill 1 Middle. It may show a sketch of one
+      Study the template image from Skill 1B Middle. It may show a sketch of one
       individual in multiple configurations. Use the individual's appearance
       and the template's visual and background aesthetic as the style reference
       for the result, not as a replacement for the source exercise position.
 
-      Consider text_input_user from Skill 1 Middle as specific requested changes.
+      Consider text_input_user from Skill 1B Middle as specific requested changes.
       For example, bring a barbell down to the individual's chest or move the
       individual's forearm into a vertical position rather than leaning back.
       Return only the resulting image.
@@ -112,24 +218,24 @@ agents:
         Send this request using the configured provider and model. Until the
         integration is available, return an explicit not-configured error.
       context:
-        source_image: "Current image from Skill 1 Left, to be converted."
+        source_image: "Current image from Skill 1B Left, to be converted."
         style_reference: >
-          Uploaded image from Skill 1 Middle, showing the desired aesthetic.
-        text_input_user: "Extra comments/changes from Skill 1 Middle, if provided. Considered by the LLM, but never overrides text_input_agent."
+          Uploaded image from Skill 1B Middle, showing the desired aesthetic.
+        text_input_user: "Extra comments/changes from Skill 1B Middle, if provided. Considered by the LLM, but never overrides text_input_agent."
         text_input_agent: "The current fixed instructions: the saved admin version if present, otherwise the text_input_agent defined above."
       task: >
         Use the source image, template as an aesthetic reference, and user
         instructions to produce one neutral image.
       provider_selection: >
-        Use the provider selected in the Skill 1 Middle admin panel if available;
+        Use the provider selected in the Skill 1B Middle admin panel if available;
         otherwise use Agent 1's configured provider. Keep model, endpoint, and
         API key configuration specific to Agent 1.
     returns_to_webpage:
       type: image
       rule: "The LLM returns exactly one thing: an image (the neutral image)."
-      destination: "Skill 1 Right viewer"
+      destination: "Skill 1B Right viewer"
       handling: >
-        Return the image to the webpage for display in Skill 1 Right; the agent
+        Return the image to the webpage for display in Skill 1B Right; the agent
         does not update the viewer itself. Report generation failures explicitly.
 
   agent_2:
@@ -145,7 +251,7 @@ agents:
       server-side interface or request data; do not implement or manipulate UI.
     receives_from_webpage:
       - source: "Skill 2 Left"
-        item: "current neutral image (usually the output of Skill 1 Right, but it may be a different, similar image that was loaded)"
+        item: "current neutral image (usually an output of Skill 1A or Skill 1B Right, but it may be a different, similar image that was loaded)"
         required: true
       - source: "Skill 2 Middle"
         item: "uploaded image"

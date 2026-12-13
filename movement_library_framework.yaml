@@ -32,15 +32,15 @@ architecture:
     configuration separate per skill. Until a provider is configured, return
     an explicit not-configured error rather than simulating a result.
   processing: >
-    Show Process when the required images for a skill are loaded. On success
-    replace only that skill's output. Allow repeated processing with current
+    Show Process when the required inputs for a skill are loaded. On success
+    replace only that skill's output or outputs. Allow repeated processing with current
     inputs; show progress and errors and never reuse an old result as a new one.
     Limit jobs to one per user and two server-wide; fail jobs stuck for more
     than 30 minutes.
 
 pages:
   sign_in: "Email and password login, plus registration with email, display name, and password. New accounts require admin approval."
-  generator: "Home: header, Skill 1, Skill 2, Skill 3, and Recent History."
+  generator: "Home: header, Skill 1A, Skill 1B, Skill 2, Skill 3, and Recent History."
   api_key: "Get API key page explaining that API registration is coming soon."
   admin_portal: "Admin-only page for users, API keys, and Brain files."
 
@@ -61,13 +61,17 @@ header:
 shared_skill_ui:
   layout: >
     Use a numbered row with a title, purpose, and Left, Middle, and Right
-    areas linked by arrows; stack them on smaller screens.
+    areas linked by arrows; stack them on smaller screens. Make Skills 1A,
+    1B, 2, and 3 independently collapsible and expandable, with keyboard
+    access and an accessible expanded state. Collapsing must not discard
+    inputs, results, or a running job.
   image_slots: >
     Show a preview, file type and size or empty-state limits, choose/change
-    file and remove controls, and an error. Accept PNG, JPEG, and WebP still
-    images; default limits are 10 MB and 4096 pixels per side. Reject direct
-    GIF and MP4 uploads with a message. Remember loaded slots per user in
-    browser storage and restore them on reload.
+    file and remove controls, and an error. Image slots accept PNG, JPEG,
+    and WebP still images; default limits are 10 MB and 4096 pixels per side.
+    Reject direct GIF and MP4 uploads to image slots with a message. Skill 1A
+    Left is a separate video/GIF input, not an image slot. Remember loaded
+    slots per user in browser storage and restore them on reload.
   output: "Show the latest result or an empty state."
   admin_panel: >
     Put an Admin dropdown at the upper right of each Middle area. Only
@@ -81,10 +85,30 @@ shared_skill_ui:
     agent instructions file. Never expose API keys to the browser.
 
 skills:
-  skill_1:
-    title: "01. Realistic to Neutral"
+  skill_1a:
+    title: "01A. Realistic Video to Neutral"
+    purpose: "Convert a realistic exercise video into two neutral exercise images."
+    left: >
+      Accept only an MP4 video, GIF, or video link. Provide upload and drop
+      controls, a link input, and a preview when supported. Reject still
+      images and unsupported files with a visible error.
+    middle:
+      reference: "Upload or drop a sketch-style reference image and show its preview."
+      user_text: "Accept optional comments about form, appearance, or equipment."
+      process: >
+        Require source media or a video link and a reference image; submit
+        current inputs to the Agent 1A interface.
+    right:
+      viewer: "Provide two separate output image placeholders for the returned neutral images."
+      actions: >
+        Each output can be downloaded as PNG or WebP or sent independently to
+        Skill 2 Left, replacing its previous image and marking its Skill 1A
+        origin. Do not fabricate an output when processing fails.
+
+  skill_1b:
+    title: "01B. Realistic Image to Neutral"
     purpose: "Convert a realistic exercise photo to a neutral avatar focused on form and relevant equipment."
-    left: "Upload or drop a source image and show its preview."
+    left: "Upload or drop a still source image and show its preview; reject videos and GIFs."
     middle:
       reference: "Upload or drop a sketch-style reference image and show its preview."
       user_text: "Accept optional comments about form, appearance, or equipment."
@@ -93,14 +117,14 @@ skills:
       viewer: "Show the returned neutral image."
       actions:
         download: "Download as PNG or WebP."
-        send_to_skill_2: "Replace Skill 2 Left with this image and mark its Skill 1 origin."
+        send_to_skill_2: "Replace Skill 2 Left with this image and mark its Skill 1B origin."
 
   skill_2:
     title: "02. Neutral to Custom"
     purpose: "Apply an avatar skin, background, and aesthetic to a neutral exercise image."
     left: >
-      Accept a Skill 1 output, device upload, or history image. If the image
-      did not come from Skill 1, show a warning but do not block processing.
+      Accept a Skill 1A or 1B output, device upload, or history image. If the
+      image did not come from either, show a warning but do not block processing.
     middle:
       reference: >
         Let users upload or drop a skin and background reference image on
@@ -140,7 +164,7 @@ skills:
           (Neutral, Male, or Female). Send the GIF and a 480x480 MP4 demo to
           the separate Workout Pro API when configured. Until then, report
           that it is not set up and send nothing. Do not provide Save to
-          Library for Skills 1 or 2.
+          Library for Skills 1A, 1B, or 2.
 
 recent_history:
   contents: >
@@ -151,9 +175,12 @@ recent_history:
   pinning: "Allow pin and unpin; pinned items stay first, most recently pinned first."
   loading: >
     Support dragging or using a tap/keyboard alternative to load history
-    items into Skill 1 Left or Middle, Skill 2 Left or Middle, or either Skill 3
-    Left slot. Replace only the target slot. A history GIF loads its first
-    frame into an image slot; reject other incompatible items visibly.
+    items into Skill 1A Left or Middle, Skill 1B Left or Middle, Skill 2 Left
+    or Middle, or either Skill 3 Left slot. Replace only the target slot.
+    Skill 1A Left accepts compatible video and GIF items, not still images.
+    A history GIF loads its first frame into an image slot except Skill 1B
+    Left, where GIFs and videos are rejected. Reject other incompatible items
+    visibly.
   actions: "Offer target selection, Load, Show in Skill, Pin/Unpin, Delete, Close, and Refresh; show an empty state."
 
 admin_portal:
@@ -205,9 +232,11 @@ backend_requirements:
     files and keys. Include health and configuration endpoints.
     Enforce CSRF on state-changing requests and rate-limit sensitive actions.
   media: >
-    Verify image content rather than trusting filenames, limit image size,
-    and re-encode uploads to strip metadata. Use ffmpeg for MP4 conversion;
-    bound concurrent media work.
+    Verify image and video content rather than trusting filenames, limit media
+    size, and re-encode image uploads to strip metadata. Use ffmpeg for MP4
+    processing and conversion; bound concurrent media work. Fetch video links
+    safely with supported integrations and explicit errors; protect against
+    private-network requests and unsafe redirects.
   security: >
     Require HTTPS, validate allowed hosts, use a strict content security
     policy and appropriate security headers, and protect users' data from
