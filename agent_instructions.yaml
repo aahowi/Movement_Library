@@ -109,8 +109,8 @@ agents:
       extra_params: {}
     llm_request:
       status: >
-        Future: the agent will send this request to the LLM. For now,
-        implement a stub function with the placeholders above.
+        Send this request using the configured provider and model. Until the
+        integration is available, return an explicit not-configured error.
       context:
         source_image: "Current image from Skill 1 Left, to be converted."
         style_reference: >
@@ -209,8 +209,8 @@ agents:
       extra_params: {}
     llm_request:
       status: >
-        Future: the agent will send this request to the LLM. For now,
-        implement a stub function with the placeholders above.
+        Send this request using the configured provider and model. Until the
+        integration is available, return an explicit not-configured error.
       context:
         source_image: "Current neutral image from Skill 2 Left, to receive the avatar skin and background."
         style_reference: "Current template image from Skill 2 Middle, showing the desired avatar skin, background, and aesthetic."
@@ -307,8 +307,8 @@ agents:
       extra_params: {}
     llm_request:
       status: >
-        Future: the agent will send this request to the LLM. For now,
-        implement a stub function with the placeholders above.
+        Send this request using the configured provider and model. Until the
+        integration is available, return an explicit not-configured error.
       context:
         first_image: "First movement-extreme image from Skill 3 Left."
         second_image: "Second movement-extreme image from Skill 3 Left."

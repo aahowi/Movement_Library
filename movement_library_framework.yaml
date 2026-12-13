@@ -29,9 +29,8 @@ architecture:
   integration: >
     Send current skill inputs to the corresponding agent interface in
     agent_instructions.yaml. Keep provider, model, endpoint, and API-key
-    configuration separate per skill. Real providers are future work. A stub
-    may create placeholder outputs only when clearly labeled STUB. Do not
-    report unavailable integrations as successful.
+    configuration separate per skill. Until a provider is configured, return
+    an explicit not-configured error rather than simulating a result.
   processing: >
     Show Process when the required images for a skill are loaded. On success
     replace only that skill's output. Allow repeated processing with current
@@ -51,10 +50,9 @@ header:
     title: "Coach Movement Generator"
   right:
     api_status: >
-      Show Ready when every skill has a configured real provider and key;
-      Stub mode when any skill uses the stub; Not ready when a selected real
-      provider lacks a key; and Offline when the health check fails. Identify
-      the environment in stub mode.
+      Show Ready when every skill has a configured provider and key; Not ready
+      when any skill lacks the necessary configuration; and Offline when the
+      health check fails.
     settings_gear:
       menu_items: ["Home", "Get API key", "Admin portal (admins only)", "Sign out"]
       behavior: "Show the signed-in user's name and email; sign out ends the session."
@@ -70,7 +68,7 @@ shared_skill_ui:
     images; default limits are 10 MB and 4096 pixels per side. Reject direct
     GIF and MP4 uploads with a message. Remember loaded slots per user in
     browser storage and restore them on reload.
-  output: "Show the latest result, an empty state, and a STUB badge when applicable."
+  output: "Show the latest result or an empty state."
   admin_panel: >
     Put an Admin dropdown at the upper right of each Middle area. Only
     authenticated admins may view or modify it; enforce access server-side.
