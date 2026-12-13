@@ -11,7 +11,7 @@ project:
     which separately defines the agents and their inputs and outputs.
   visual_reference: >
     Use docs/spec/mockup.webp ("Movement Library") when available. Create a
-    dark interface with near-black panels, green and teal accents, lime step
+    dark interface with near-black panels, green and teal accents, lime skill
     numbers, and the Workout Pro logo from static/logo.png. Use a labeled
     placeholder if an asset is missing.
 
@@ -19,7 +19,7 @@ architecture:
   frontend: >
     Use plain HTML, CSS, and JavaScript with no framework, build step, CDN,
     inline script, or inline style. Use hash routes for views within the single
-    page. Stack step areas on phones. Include a skip link, accessible labels,
+    page. Stack skill areas on phones. Include a skip link, accessible labels,
     keyboard controls, visible errors, and alternatives to dragging.
   backend: >
     Use Python 3.13, FastAPI, and uvicorn; SQLite in WAL mode for structured
@@ -27,23 +27,23 @@ architecture:
     Processing runs as background jobs; the page polls for progress and errors.
     Validate inputs again on the server and preserve previous results on failure.
   integration: >
-    Send current step inputs to the corresponding agent interface in
+    Send current skill inputs to the corresponding agent interface in
     agent_instructions.yaml. Keep provider, model, endpoint, and API-key
-    configuration separate per step. Real providers are future work. A stub
+    configuration separate per skill. Real providers are future work. A stub
     may create placeholder outputs only when clearly labeled STUB. Do not
     report unavailable integrations as successful.
   processing: >
-    Show Process when the required images for a step are loaded. On success
-    replace only that step's output. Allow repeated processing with current
+    Show Process when the required images for a skill are loaded. On success
+    replace only that skill's output. Allow repeated processing with current
     inputs; show progress and errors and never reuse an old result as a new one.
     Limit jobs to one per user and two server-wide; fail jobs stuck for more
     than 30 minutes.
 
 pages:
   sign_in: "Email and password login, plus registration with email, display name, and password. New accounts require admin approval."
-  generator: "Home: header, Step 1, Step 2, Step 3, and Recent History."
+  generator: "Home: header, Skill 1, Skill 2, Skill 3, and Recent History."
   api_key: "Get API key page explaining that API registration is coming soon."
-  admin_portal: "Admin-only page for users, Step 2 presets, API keys, and Brain files."
+  admin_portal: "Admin-only page for users, API keys, and Brain files."
 
 header:
   left:
@@ -51,8 +51,8 @@ header:
     title: "Coach Movement Generator"
   right:
     api_status: >
-      Show Ready when every step has a configured real provider and key;
-      Stub mode when any step uses the stub; Not ready when a selected real
+      Show Ready when every skill has a configured real provider and key;
+      Stub mode when any skill uses the stub; Not ready when a selected real
       provider lacks a key; and Offline when the health check fails. Identify
       the environment in stub mode.
     settings_gear:
@@ -60,7 +60,7 @@ header:
       behavior: "Show the signed-in user's name and email; sign out ends the session."
   layout: "Keep the header sticky and rearrange its controls for phones."
 
-shared_step_ui:
+shared_skill_ui:
   layout: >
     Use a numbered row with a title, purpose, and Left, Middle, and Right
     areas linked by arrows; stack them on smaller screens.
@@ -74,13 +74,16 @@ shared_step_ui:
   admin_panel: >
     Put an Admin dropdown at the upper right of each Middle area. Only
     authenticated admins may view or modify it; enforce access server-side.
-    Provide the step's fixed agent instructions, separate from user comments,
+    Provide the skill's fixed agent instructions, separate from user comments,
     and independent provider and model selectors from the available catalog.
+    Include "GPT Image 2.6 Sunburst" and "GPT Image 2.6 Flare" as options in
+    each skill's model selector. Treat their provider, model IDs, capabilities,
+    and availability as unverified until configured; do not claim they work.
     Saving instructions creates and activates a new version of the active
     agent instructions file. Never expose API keys to the browser.
 
-steps:
-  step_1:
+skills:
+  skill_1:
     title: "01. Realistic to Neutral"
     purpose: "Convert a realistic exercise photo to a neutral avatar focused on form and relevant equipment."
     left: "Upload or drop a source image and show its preview."
@@ -92,36 +95,35 @@ steps:
       viewer: "Show the returned neutral image."
       actions:
         download: "Download as PNG or WebP."
-        send_to_step_2: "Replace Step 2 Left with this image and mark its Step 1 origin."
+        send_to_skill_2: "Replace Skill 2 Left with this image and mark its Skill 1 origin."
 
-  step_2:
+  skill_2:
     title: "02. Neutral to Custom"
     purpose: "Apply an avatar skin, background, and aesthetic to a neutral exercise image."
     left: >
-      Accept a Step 1 output, device upload, or history image. If the image
-      did not come from Step 1, show a warning but do not block processing.
+      Accept a Skill 1 output, device upload, or history image. If the image
+      did not come from Skill 1, show a warning but do not block processing.
     middle:
       reference: >
-        Show an admin-managed skin and background preset picker with named
-        thumbnails and an empty state. Admins can upload a reference; other
-        users can upload one only when features.step2_user_templates is enabled
-        (default false). History drops remain available.
+        Let users upload or drop a skin and background reference image on
+        Home and preview it. History drops remain available; do not use an
+        admin-managed template picker.
       user_text: "Accept optional comments about the desired image."
-      process: "Require both images and send the selected preset or reference and current inputs to the Agent 2 interface."
+      process: "Require both images and send the reference and current inputs to the Agent 2 interface."
     right:
       viewer: "Show the returned image."
       actions:
         download: "Download as PNG or WebP."
-        send_to_step_3: >
+        send_to_skill_3: >
           Let the user send the image to either the extended or compressed
-          position in Step 3 Left without changing the other slot.
+          position in Skill 3 Left without changing the other slot.
 
-  step_3:
+  skill_3:
     title: "03. Custom Image to Custom GIF"
     purpose: "Create a looping exercise GIF from the two extremes of the movement."
     left: >
       Provide separate extended and compressed image slots with previews.
-      Each accepts a device upload, Step 2 output, or history item; both
+      Each accepts a device upload, Skill 2 output, or history item; both
       images are required.
     middle:
       user_text: "Accept optional comments and specific commands."
@@ -130,7 +132,7 @@ steps:
         frame_count: "User-selectable frames, default limits 2 to 60 and at most duration multiplied by 50."
       process: >
         Validate both images and GIF options and send the current inputs to
-        the Agent 3 interface. There is no template in Step 3 Middle.
+        the Agent 3 interface. There is no template in Skill 3 Middle.
     right:
       viewer: "Play the returned looping GIF."
       actions:
@@ -140,28 +142,27 @@ steps:
           (Neutral, Male, or Female). Send the GIF and a 480x480 MP4 demo to
           the separate Workout Pro API when configured. Until then, report
           that it is not set up and send nothing. Do not provide Save to
-          Library for Steps 1 or 2.
+          Library for Skills 1 or 2.
 
 recent_history:
   contents: >
     Store each user's uploads and outputs on the server, isolated from other
-    users. Show newest first with thumbnails and upload or step badges;
+    users. Show newest first with thumbnails and upload or skill badges;
     display up to 30 by default, with an API maximum of 100.
   placement: "Dock at the bottom on desktop; place at the end of the page on phones."
   pinning: "Allow pin and unpin; pinned items stay first, most recently pinned first."
   loading: >
     Support dragging or using a tap/keyboard alternative to load history
-    items into Step 1 Left or Middle, Step 2 Left or Middle, or either Step 3
+    items into Skill 1 Left or Middle, Skill 2 Left or Middle, or either Skill 3
     Left slot. Replace only the target slot. A history GIF loads its first
     frame into an image slot; reject other incompatible items visibly.
-  actions: "Offer target selection, Load, Show in Step, Pin/Unpin, Delete, Close, and Refresh; show an empty state."
+  actions: "Offer target selection, Load, Show in Skill, Pin/Unpin, Delete, Close, and Refresh; show an empty state."
 
 admin_portal:
   users: >
     Show users, roles, and pending, active, or disabled status. Allow admins
     to approve, disable, and re-enable accounts, but not disable themselves.
     Grant admin roles only through a server CLI, never from a display name.
-  step_2_presets: "Allow admins to upload, name, rename, and delete still-image presets, up to 200."
   api_keys: >
     Let admins set and remove per-agent and Workout Pro keys. Show set status,
     last four characters, and update metadata; never return the full key.
@@ -169,11 +170,17 @@ admin_portal:
     encryption secret is missing. Fall back to environment variables when
     no stored key exists.
   brain: >
-    Support versioned YAML or Markdown uploads, optional name and note,
-    viewing versions, and explicit activation of agent instructions. Uploading
-    never activates a file. Treat this framework as a specification note, not
-    executable application configuration. Validate safely and reject invalid
-    files with a reason; limit uploads to 256 KB.
+    Support versioned YAML or Markdown file uploads and imports from online
+    document links, such as accessible Google Drive documents and GitHub
+    repository files. Preserve the source link, optional name and note;
+    allow viewing versions and explicitly activating agent instructions.
+    Fetch a snapshot when a link is imported; re-import to update it.
+    Uploading or importing never activates a file. Require an accessible
+    link, report unsupported, inaccessible, or invalid documents explicitly,
+    and apply the same safe validation and 256 KB limit to both input types.
+    Restrict remote fetches to HTTPS and protect against private-network
+    requests and unsafe redirects. Treat this framework as a specification
+    note, not executable application configuration.
 
 authentication:
   enrollment: >
@@ -190,14 +197,14 @@ authentication:
 
 backend_requirements:
   data: >
-    Persist users, sessions, uploads, outputs, jobs, pins, presets, encrypted
+    Persist users, sessions, uploads, outputs, jobs, pins, encrypted
     secrets, versioned Brain files, and Workout Pro send attempts. Keep media
     outside the checkout and enforce ownership on every media request.
   api: >
     Provide authenticated endpoints for account actions, uploads, processing
-    and job polling, history and pinning, presets, outputs, and Workout Pro
-    sends; provide admin-authorized endpoints for users, step settings, Brain
-    files, presets, and keys. Include health and configuration endpoints.
+    and job polling, history and pinning, outputs, and Workout Pro
+    sends; provide admin-authorized endpoints for users, skill settings, Brain
+    files and keys. Include health and configuration endpoints.
     Enforce CSRF on state-changing requests and rate-limit sensitive actions.
   media: >
     Verify image content rather than trusting filenames, limit image size,
