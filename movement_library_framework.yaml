@@ -33,8 +33,9 @@ architecture:
     an explicit not-configured error rather than simulating a result.
   processing: >
     Show Process when the required inputs for a skill are loaded. On success
-    replace only that skill's output or outputs. Allow repeated processing with current
-    inputs; show progress and errors and never reuse an old result as a new one.
+    send all loaded inputs together in one request and replace only that
+    skill's output collection. Allow repeated processing with current inputs;
+    show progress and errors and never reuse an old result as a new one.
     Limit jobs to one per user and two server-wide; fail jobs stuck for more
     than 30 minutes.
 
@@ -66,13 +67,19 @@ shared_skill_ui:
     access and an accessible expanded state. Collapsing must not discard
     inputs, results, or a running job.
   image_slots: >
-    Show a preview, file type and size or empty-state limits, choose/change
-    file and remove controls, and an error. Image slots accept PNG, JPEG,
+    Each file-holding Left, Middle, or Right container supports at most 10
+    files total, including when images are divided into groups. Show each
+    file's preview, type and size, individual remove control, and errors;
+    support adding files until the limit is reached. Image inputs accept PNG, JPEG,
     and WebP still images; default limits are 10 MB and 4096 pixels per side.
     Reject direct GIF and MP4 uploads to image slots with a message. Skill 1A
     Left is a separate video/GIF input, not an image slot. Remember loaded
     slots per user in browser storage and restore them on reload.
   output: "Show the latest result or an empty state."
+  output_count: >
+    Let users choose the number of outputs, up to 10. Default to two for
+    Skill 1A (minimum two) and one for the other skills (minimum one).
+    Show each returned output separately, with its own actions.
   admin_panel: >
     Put an Admin dropdown at the upper right of each Middle area. Only
     authenticated admins may view or modify it; enforce access server-side.
@@ -87,80 +94,81 @@ shared_skill_ui:
 skills:
   skill_1a:
     title: "01A. Realistic Video to Neutral"
-    purpose: "Convert a realistic exercise video into two neutral exercise images."
+    purpose: "Convert realistic exercise videos into neutral exercise images."
     left: >
-      Accept only an MP4 video, GIF, or video link. Provide upload and drop
-      controls, a link input, and a preview when supported. Reject still
-      images and unsupported files with a visible error.
+      Accept 1 to 10 MP4 videos, GIFs, or video links in total. Provide upload
+      and drop controls, a link input, and previews when supported. Reject
+      still images and unsupported files with a visible error.
     middle:
-      reference: "Upload or drop a sketch-style reference image and show its preview."
+      reference: "Upload or drop 1 to 10 sketch-style reference images and show their previews."
       user_text: "Accept optional comments about form, appearance, or equipment."
       process: >
-        Require source media or a video link and a reference image; submit
-        current inputs to the Agent 1A interface.
+        Require source media or video links and reference images; submit all
+        loaded inputs and the chosen output count to the Agent 1A interface.
     right:
-      viewer: "Provide two separate output image placeholders for the returned neutral images."
+      viewer: "Provide separate output image placeholders for 2 to 10 returned neutral images."
       actions: >
         Each output can be downloaded as PNG or WebP or sent independently to
-        Skill 2 Left, replacing its previous image and marking its Skill 1A
-        origin. Do not fabricate an output when processing fails.
+        Skill 2 Left, marking its Skill 1A origin. Do not fabricate an output
+        when processing fails.
 
   skill_1b:
     title: "01B. Realistic Image to Neutral"
     purpose: "Convert a realistic exercise photo to a neutral avatar focused on form and relevant equipment."
-    left: "Upload or drop a still source image and show its preview; reject videos and GIFs."
+    left: "Upload or drop 1 to 10 still source images and show their previews; reject videos and GIFs."
     middle:
-      reference: "Upload or drop a sketch-style reference image and show its preview."
+      reference: "Upload or drop 1 to 10 sketch-style reference images and show their previews."
       user_text: "Accept optional comments about form, appearance, or equipment."
-      process: "Require both images and send the current inputs to the Agent 1 interface."
+      process: "Require at least one source and one reference; send all inputs and the output count to the Agent 1 interface."
     right:
-      viewer: "Show the returned neutral image."
+      viewer: "Show 1 to 10 returned neutral images."
       actions:
-        download: "Download as PNG or WebP."
-        send_to_skill_2: "Replace Skill 2 Left with this image and mark its Skill 1B origin."
+        download: "Download an individual image as PNG or WebP."
+        send_to_skill_2: "Send an individual image to Skill 2 Left and mark its Skill 1B origin."
 
   skill_2:
     title: "02. Neutral to Custom"
     purpose: "Apply an avatar skin, background, and aesthetic to a neutral exercise image."
     left: >
-      Accept a Skill 1A or 1B output, device upload, or history image. If the
-      image did not come from either, show a warning but do not block processing.
+      Accept 1 to 10 Skill 1A or 1B outputs, device uploads, or history images.
+      Warn for images not from either skill, but do not block processing.
     middle:
       reference: >
-        Let users upload or drop a skin and background reference image on
-        Home and preview it. History drops remain available; do not use an
+        Let users upload or drop 1 to 10 skin and background reference images
+        on Home and preview them. History drops remain available; do not use an
         admin-managed template picker.
       user_text: "Accept optional comments about the desired image."
-      process: "Require both images and send the reference and current inputs to the Agent 2 interface."
+      process: "Require at least one source and one reference; send all inputs and the output count to the Agent 2 interface."
     right:
-      viewer: "Show the returned image."
+      viewer: "Show 1 to 10 returned images."
       actions:
-        download: "Download as PNG or WebP."
+        download: "Download an individual image as PNG or WebP."
         send_to_skill_3: >
-          Let the user send the image to either the extended or compressed
-          position in Skill 3 Left without changing the other slot.
+          Let the user add an individual image to either the extended or
+          compressed group in Skill 3 Left without removing other images.
 
   skill_3:
     title: "03. Custom Image to Custom GIF"
     purpose: "Create a looping exercise GIF from the two extremes of the movement."
     left: >
-      Provide separate extended and compressed image slots with previews.
-      Each accepts a device upload, Skill 2 output, or history item; both
-      images are required.
+      Provide extended and compressed image groups with previews. Accept
+      2 to 10 images total, with at least one in each group, from device,
+      Skill 2 output, or history.
     middle:
       user_text: "Accept optional comments and specific commands."
       gif_options:
         duration: "User-selectable seconds, default limits 0.5 to 10."
         frame_count: "User-selectable frames, default limits 2 to 60 and at most duration multiplied by 50."
       process: >
-        Validate both images and GIF options and send the current inputs to
-        the Agent 3 interface. There is no template in Skill 3 Middle.
+        Validate both image groups and GIF options; send all images, their
+        position labels, and the output count to the Agent 3 interface.
+        There is no template in Skill 3 Middle.
     right:
-      viewer: "Play the returned looping GIF."
+      viewer: "Show and play 1 to 10 returned looping GIFs."
       actions:
-        download: "Download as GIF or MP4."
+        download: "Download an individual result as GIF or MP4."
         save_to_workout_pro_library: >
-          Collect a free-text exercise name (1 to 80 characters) and figure
+          For the selected GIF, collect a free-text exercise name (1 to 80 characters) and figure
           (Neutral, Male, or Female). Send the GIF and a 480x480 MP4 demo to
           the separate Workout Pro API when configured. Until then, report
           that it is not set up and send nothing. Do not provide Save to
@@ -176,7 +184,8 @@ recent_history:
   loading: >
     Support dragging or using a tap/keyboard alternative to load history
     items into Skill 1A Left or Middle, Skill 1B Left or Middle, Skill 2 Left
-    or Middle, or either Skill 3 Left slot. Replace only the target slot.
+    or Middle, or either Skill 3     Left group. Add to the target container or group up to its 10-file limit;
+    offer explicit replacement when full. Never remove other inputs silently.
     Skill 1A Left accepts compatible video and GIF items, not still images.
     A history GIF loads its first frame into an image slot except Skill 1B
     Left, where GIFs and videos are rejected. Reject other incompatible items
