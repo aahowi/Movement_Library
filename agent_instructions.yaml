@@ -365,10 +365,7 @@ agents:
       or request data. Do not implement or manipulate the UI.
     receives_from_webpage:
       - source: "Skill 3 Left"
-        item: "extended_images: images showing the extended extreme"
-        required: true
-      - source: "Skill 3 Left"
-        item: "compressed_images: images showing the compressed extreme; 2 to 10 images total across both groups"
+        item: "source_images: 2 to 10 exercise images, in the exact sequence chosen by the user"
         required: true
       - source: "Skill 3 Middle"
         item: "text_input_user_3: the user's extra comments or specific commands"
@@ -408,22 +405,24 @@ agents:
       Create the requested number of animated GIFs using all images from Skill
       3 Left, the GIF duration and frame count, and any user comments provided.
 
-      Study the labeled images showing the extremes of the exercise movement.
-      Use them as the movement's endpoint references and create
-      intermediate frames that show a coherent transition between the two
-      positions. Preserve the subject, equipment, camera angle, background, and
-      visual style consistently, taking all reference images into account.
+      The user arranges the source images in movement order. Follow that order
+      exactly when animating; do not sort, regroup, or reinterpret images as
+      extended and compressed categories. Create coherent intermediate frames
+      between consecutive images, preserving the subject, equipment, camera
+      angle, background, and visual style.
 
       Follow the requested GIF duration and frame count. Consider
       text_input_user_3 from Skill 3 Middle as specific commands or requested
-      changes. Return only the requested animated GIFs.
+      changes. Make each GIF loop continuously, returning smoothly from the
+      final movement position to the starting position. Return only the
+      requested animated GIFs.
     input_handling: >
-      Obtain all actual image data for both positions from Skill 3 Left and
-      preserve each position label. Require at least one extended and one
-      compressed image, with at most 10 images total. Skill 3 Middle supplies
-      GIF settings and text, not a template or image. If a position or setting
-      is missing or invalid, return an explicit error instead of sending an
-      incomplete request. Collect the latest inputs on every invocation.
+      Obtain all actual image data from Skill 3 Left and preserve the exact
+      user-defined order. Require 2 to 10 source images. Skill 3 Middle supplies
+      GIF settings and text, not a template or image. If the image sequence or
+      a required setting is missing or invalid, return an explicit error rather
+      than sending an incomplete request. Collect the latest inputs on every
+      invocation.
     llm_config:   # PLACEHOLDERS - unique to Agent 3
       provider: "AGENT3_LLM_PROVIDER_PLACEHOLDER"
       model: "AGENT3_LLM_MODEL_PLACEHOLDER"
@@ -435,15 +434,15 @@ agents:
         Send this request using the configured provider and model. Until the
         integration is available, return an explicit not-configured error.
       context:
-        extended_images: "All extended-position images from Skill 3 Left."
-        compressed_images: "All compressed-position images from Skill 3 Left."
+        source_images: "All images from Skill 3 Left, ordered exactly as arranged by the user."
         gif_options: "GIF duration in seconds and number of frames from Skill 3 Middle."
         text_input_user: "Optional comments or commands from Skill 3 Middle; never overrides text_input_agent_3."
         text_input_agent: "Saved admin instructions if present, otherwise the initial text_input_agent_3 above."
         output_count: "Requested number of output GIFs, from 1 to 10."
       task: >
-        Create the requested number of GIFs using all movement-extreme images
-        and the requested settings, taking the user's comments into account.
+        Create the requested number of looping GIFs using source_images in the
+        user's sequence, closing each loop smoothly from the final position to
+        the starting position, and applying the requested settings and comments.
       provider_selection: >
         Use the provider and model selected in the Skill 3 Middle admin panel if
         available; otherwise use Agent 3's configured provider and model. Keep
